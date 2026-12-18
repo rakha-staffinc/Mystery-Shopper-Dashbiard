@@ -11,6 +11,7 @@ interface PhotoError {
     pesan?: string;
     detail?: string;
     ulang?: boolean;
+    waf?: boolean;
 }
 
 interface Resolved {
@@ -74,6 +75,7 @@ function useResolved(wanted: string[], enabled: boolean) {
 }
 
 const direct = (url: string) => url.replace(VIEWER_PREFIX, '');
+const errorLine = (e: PhotoError) => `${e.pesan || `HTTP ${e.code}`}${e.detail ? ` · ${e.detail}` : ''}`;
 
 export function PhotoGrid({ photos, videos = [], preview }: { photos: Photo[]; videos?: string[]; preview: boolean }) {
     const toast = useToast();
@@ -82,6 +84,7 @@ export function PhotoGrid({ photos, videos = [], preview }: { photos: Photo[]; v
     const [open, setOpen] = useState<number | null>(null);
     const [broken, setBroken] = useState<Record<string, boolean>>({});
     const shown = (url: string) => src[url] ?? (preview ? null : direct(url));
+    const blocked = Object.values(errors).some((e) => e.waf);
 
     const copy = async () => {
         const ok = await copyText(all.join('\n'));
@@ -113,6 +116,15 @@ export function PhotoGrid({ photos, videos = [], preview }: { photos: Photo[]; v
                 <div className="callout callout-warn">
                     <Icon name="alert" size={17} />
                     <div>Previews failed: {failed}. Use “Open” on each photo instead.</div>
+                </div>
+            )}
+            {blocked && !failed && (
+                <div className="callout callout-warn">
+                    <Icon name="alert" size={17} />
+                    <div>
+                        StaffInc’s firewall is blocking photo previews from the dashboard’s server. “Open” still shows
+                        each photo when you are signed in to the StaffInc portal in this browser.
+                    </div>
                 </div>
             )}
             {!all.length ? (
@@ -147,15 +159,20 @@ export function PhotoGrid({ photos, videos = [], preview }: { photos: Photo[]; v
                                         </button>
                                     ) : (
                                         <div
-                                            className={`grid h-full place-items-center p-3 text-center text-[11.5px] text-ink-3 ${!e && !broken[p.url] && preview ? 'skeleton rounded-none' : ''}`}
+                                            className={`grid h-full place-items-center overflow-hidden p-3 text-center text-[11.5px] text-ink-3 ${!e && !broken[p.url] && preview ? 'skeleton rounded-none' : ''}`}
+                                            title={e ? errorLine(e) : undefined}
                                         >
-                                            {broken[p.url]
-                                                ? 'Preview needs a StaffInc sign-in. Use “Open”.'
-                                                : e
-                                                  ? `${e.pesan || `HTTP ${e.code}`}${e.detail ? ` · ${e.detail}` : ''}`
-                                                  : preview
-                                                    ? 'Loading preview…'
-                                                    : 'Preview not available'}
+                                            <span className="line-clamp-4">
+                                                {broken[p.url]
+                                                    ? 'Preview needs a StaffInc sign-in. Use “Open”.'
+                                                    : e
+                                                      ? e.waf
+                                                          ? 'Preview blocked. Use “Open”.'
+                                                          : errorLine(e)
+                                                      : preview
+                                                        ? 'Loading preview…'
+                                                        : 'Preview not available'}
+                                            </span>
                                         </div>
                                     )}
                                 </div>

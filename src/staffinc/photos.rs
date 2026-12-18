@@ -305,9 +305,26 @@ pub async fn resolve(actor: &Actor, urls: &[String], force: bool) -> laravel::Re
     let resting = cache::get::<bool>(MIDDLEWARE_REST_KEY).await?.unwrap_or(false);
     let auto = !manual && all_blocked && !resting;
     let mut middleware_errors: Vec<Option<PhotoError>> = vec![None; n];
-    if !left.is_empty() && (manual || auto) {
-        for &i in &left {
-            match middleware(actor, &urls[i]).await {
+    if let Some((&first, others)) = left.split_first().filter(|_| manual || auto) {
+        // One file first: when Santa's pipeline is down, every file fails the same slow way.
+        let tries = if manual { 3 } else { 1 };
+        let probe = middleware(actor, &urls[first], tries).await;
+        let mut results = match &probe {
+            Ok(_) => task::map(others.to_vec(), 4, async |i| {
+                Ok::<_, laravel::Error>((i, middleware(actor, &urls[i], tries).await))
+            })
+            .await
+            .unwrap_or_default(),
+            Err(error) => {
+                if auto {
+                    let _ = cache::put(MIDDLEWARE_REST_KEY, true, 30.minutes()).await;
+                }
+                others.iter().map(|&i| (i, Err(error.clone()))).collect()
+            }
+        };
+        results.push((first, probe));
+        for (i, result) in results {
+            match result {
                 Ok(link) => {
                     let _ = cache::put(&cache_key(&urls[i]), &link, SRC_TTL_SECONDS.seconds()).await;
                     out.src[i] = Some(link);
@@ -315,9 +332,6 @@ pub async fn resolve(actor: &Actor, urls: &[String], force: bool) -> laravel::Re
                 }
                 Err(error) => middleware_errors[i] = Some(error),
             }
-        }
-        if auto && left.iter().all(|&i| out.src[i].is_none()) {
-            let _ = cache::put(MIDDLEWARE_REST_KEY, true, 30.minutes()).await;
         }
     }
 
@@ -366,9 +380,9 @@ pub async fn resolve(actor: &Actor, urls: &[String], force: bool) -> laravel::Re
 
 /// Santa's /process/download for one file, with a short backoff on busy answers.
 #[allow(clippy::result_large_err)]
-async fn middleware(actor: &Actor, url: &str) -> Result<String, PhotoError> {
+async fn middleware(actor: &Actor, url: &str, tries: u32) -> Result<String, PhotoError> {
     let mut last = PhotoError::default();
-    for attempt in 0..3u32 {
+    for attempt in 0..tries {
         if attempt > 0 {
             task::sleep((400.0 * 2.5f64.powi(attempt as i32 - 1)).round() as i64 * 1.milliseconds()).await;
         }
