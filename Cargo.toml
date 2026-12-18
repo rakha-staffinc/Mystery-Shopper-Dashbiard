@@ -1,0 +1,38 @@
+[package]
+name = "msiqos-dashboard"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Keep `app` as the library name when renaming the package.
+[lib]
+name = "app"
+
+[dependencies]
+# Google Sheets stays the data store, so the app needs no database driver.
+# Redis is optional: set CACHE_STORE=redis to share caches across instances.
+laravel-rust = { version = "0.4", features = ["redis"] }
+base64 = "0.22"
+getrandom = "0.3"
+jiff = "1"
+mimalloc = "0.1"
+regex = "1"
+rsa = { version = "0.9", features = ["sha2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros"] }
+tracing = "0.1"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 4
+lto = "thin"
+strip = true
