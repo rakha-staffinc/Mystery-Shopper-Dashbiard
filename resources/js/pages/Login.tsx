@@ -7,7 +7,13 @@ import { errorText, post } from '@/lib/api';
 interface SignInResult {
     ok: boolean;
     message?: string;
-    debug?: string | null;
+    /** Present when AUTH_LOGIN_DEBUG is on: StaffInc's raw answer, usually { http, body }. */
+    debug?: unknown;
+}
+
+function debugText(debug: unknown): string {
+    if (debug == null || debug === '') return '';
+    return typeof debug === 'string' ? debug : JSON.stringify(debug, null, 2);
 }
 
 const HIGHLIGHTS: [string, string, string][] = [
@@ -41,7 +47,7 @@ export default function Login() {
                 return;
             }
             setError(result.message || 'Sign-in failed.');
-            setDebug(result.debug ?? '');
+            setDebug(debugText(result.debug));
         } catch (err) {
             setError(errorText(err));
         }

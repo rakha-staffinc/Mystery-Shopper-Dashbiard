@@ -32,7 +32,8 @@ COPY public ./public
 COPY --from=assets /app/public/build ./public/build
 COPY resources/views ./resources/views
 COPY --chown=nonroot:nonroot storage ./storage
-ENV APP_ENV=production \
+ENV APP_NAME="IQOS Mystery Shopping" \
+    APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     INERTIA_SSR=false \

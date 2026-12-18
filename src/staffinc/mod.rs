@@ -75,7 +75,7 @@ pub async fn cognito_id_token(force: bool) -> Result<String, String> {
         return Ok(token);
     }
     let Some(refresh) = cognito_refresh().await else {
-        return Err("The dashboard has no Santa access yet. An admin must set it (Diagnostics > Santa access).".into());
+        return Err("The dashboard has no Santa access yet. Set SF_COGNITO_REFRESH in Vercel, or save a token in Admin > Santa access.".into());
     };
     let response = client::post(COGNITO_TOKEN_URL)
         .form([
@@ -88,7 +88,7 @@ pub async fn cognito_id_token(force: bool) -> Result<String, String> {
         .map_err(|_| "Could not reach the sign-in server. Try again in a moment.".to_owned())?;
     let code = response.status().as_u16();
     if code == 400 || code == 401 {
-        return Err("The stored Santa access was rejected, most likely expired. An admin must set a fresh refresh token (Diagnostics > Santa access).".into());
+        return Err("The stored Santa access was rejected, most likely expired. An admin must set a fresh refresh token (Admin > Santa access, or SF_COGNITO_REFRESH in Vercel).".into());
     }
     if !response.successful() {
         return Err(format!("The sign-in server returned HTTP {code}."));
@@ -254,8 +254,7 @@ static GATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)not signed in t
 static JWT_LIKE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^eyJ[\w-]+\.[\w-]+\.[\w-]+$").unwrap());
 
 pub async fn gate_message() -> String {
-    let tail =
-        " An admin needs to set a fresh Santa access token (Diagnostics > Santa access). This is not your password.";
+    let tail = " An admin needs to set a fresh Santa access token (SF_COGNITO_REFRESH in Vercel, or Admin > Santa access). This is not your password.";
     if cognito_refresh().await.is_none() {
         format!("The dashboard has no Santa access yet.{tail}")
     } else {
@@ -370,7 +369,7 @@ pub async fn santa_status() -> String {
     } else if staffinc().cognito_refresh.is_some_and(|v| !v.trim().is_empty()) {
         "set from the SF_COGNITO_REFRESH environment variable"
     } else {
-        return "NOT SET. Nobody can sign in. An admin must paste a Cognito refresh token in Diagnostics > Santa access, or set SF_COGNITO_REFRESH.".into();
+        return "NOT SET. Nobody can sign in. An admin must paste a Cognito refresh token in Admin > Santa access, or set SF_COGNITO_REFRESH.".into();
     };
     let cookie = if santa_cookie().is_empty() {
         ""

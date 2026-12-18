@@ -35,7 +35,7 @@ The repository deploys as a single container. `vercel.json` selects Vercel's Con
     | `AUTH_ADMIN_EMAILS` | yes | Comma-separated StaffInc emails that are always admin |
     | `CRON_SECRET` | yes | Any long random string. Vercel sends it to the cron routes. |
     | `SESSION_LIFETIME` | no | Minutes a sign-in lasts (default in `.env.example`: 720) |
-    | `SF_COGNITO_REFRESH` | no | Santa gate token; can also be set later in Admin › Santa access |
+    | `SF_COGNITO_REFRESH` | yes | Santa access token. StaffInc refuses every sign-in without it, so no one, admins included, can sign in until it is set. In Chrome, sign in to `santa.v3.staffinc.co` with Google, open DevTools (F12) › Application › Local Storage › `santa.v3.staffinc.co`, and copy the value of the key ending in `.refreshToken`. Lasts about 30 days; renew it later in Admin › Santa access. |
     | `SLACK_BOT_TOKEN` | no | Bot token for Slack alerts |
     | `TRUSTED_HOSTS` | no | Extra custom domains, comma-separated |
     | `CACHE_STORE`, `REDIS_URL` | no | `redis` plus a Redis URL to share the cache between instances |

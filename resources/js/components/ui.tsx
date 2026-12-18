@@ -1,4 +1,5 @@
 import {
+    Component,
     createContext,
     useCallback,
     useContext,
@@ -6,6 +7,7 @@ import {
     useRef,
     useState,
     type ButtonHTMLAttributes,
+    type ErrorInfo,
     type MouseEvent as ReactMouseEvent,
     type ReactNode,
 } from 'react';
@@ -495,5 +497,49 @@ export async function copyText(text: string): Promise<boolean> {
         return true;
     } catch {
         return false;
+    }
+}
+
+/* ---------- crash screen ---------- */
+
+/** Shows what went wrong instead of an empty page when a page fails to render. */
+export class CrashBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+    state = { error: null as Error | null };
+
+    static getDerivedStateFromError(error: Error) {
+        return { error };
+    }
+
+    componentDidCatch(error: Error, info: ErrorInfo) {
+        console.error(error, info.componentStack);
+    }
+
+    render() {
+        const { error } = this.state;
+        if (!error) return this.props.children;
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
+                <div className="card w-full max-w-md p-6" role="alert">
+                    <div className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                        <Icon name="alert" size={18} />
+                        This page ran into a problem
+                    </div>
+                    <p className="mt-2 text-[13px] text-ink-2">
+                        Reload to try again. If it keeps happening, send this message to the dashboard admin.
+                    </p>
+                    <pre className="resp scroll-thin mt-3 max-h-40 border border-line bg-[#fafbfc]">
+                        {error.message}
+                    </pre>
+                    <div className="mt-4 flex gap-2">
+                        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                            Reload
+                        </button>
+                        <a className="btn" href="/login">
+                            Back to sign-in
+                        </a>
+                    </div>
+                </div>
+            </div>
+        );
     }
 }

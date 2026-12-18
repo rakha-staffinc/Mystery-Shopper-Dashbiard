@@ -84,7 +84,7 @@ pub async fn bulk(actor: &Actor, ids: &[String], status: &str, note: &str) -> Va
     });
     if !success && (code == 401 || code == 403) {
         out["hint"] = json!(format!(
-            "Refused ({code}). Approving may need a different account or role. Check Diagnostics > Session token claims for the client_id of your account. Santa sign-in: {}",
+            "Refused ({code}). Approving may need a different account or role. Check Admin > Diagnostics > Session token claims for the client_id of your account. Santa sign-in: {}",
             santa_status().await
         ));
     }
